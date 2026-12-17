@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "音源生成助手",
-    "description": "采集 LX Music 第三方音源脚本，在隔离探针里实测后端，筛出能完整播放的音源并合成合并音源。"
+    "title": "LX source builder",
+    "description": "Collects public LX Music source scripts, probes their backends in isolation, keeps servers that can play full tracks, and builds a merged source."
   }
 }
