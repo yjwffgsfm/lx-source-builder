@@ -1,0 +1,3 @@
+node_modules/
+.lx-cache/
+*.log

@@ -1,0 +1,7 @@
+# lx-source-builder 的 bundle patch：把宿主行插进 profile 的插件树。
+#
+# id 与包名一致（profile 与商城按它比对 entryId）；单独使用时把这条 insert
+# 加进 profile 的 cordis.patch.yml 即可。
+- insert:
+    - id: lx-source-builder
+      name: lx-source-builder

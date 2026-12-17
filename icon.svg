@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d9bff"/>
+      <stop offset="1" stop-color="#1c5fd0"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#water)"/>
+  <!-- 鱼身 -->
+  <ellipse cx="30" cy="34" rx="16" ry="11" fill="#ffffff" opacity="0.95"/>
+  <!-- 尾巴 -->
+  <path d="M46 34 L56 26 L56 42 Z" fill="#ffffff" opacity="0.95"/>
+  <!-- 眼睛 -->
+  <circle cx="20" cy="31" r="2.4" fill="#1c5fd0"/>
+  <!-- 音符 -->
+  <path d="M34 20 v10.5 a3.6 3.6 0 1 0 2.2 3.3 V24 l6 -2.2 v7.6 a3.6 3.6 0 1 0 2.2 3.3 V16 Z"
+        fill="#7fd0ff" transform="translate(-4 2) scale(0.82)"/>
+</svg>
