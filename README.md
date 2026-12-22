@@ -6,6 +6,7 @@
 
 ## 功能
 
+- **两种入口**：模型工具 `lx_source_build`，以及不经过模型的斜杠指令 `/lx-source [输出目录]`，两者跑同一条流水线。
 - **采集**：取 `guoyue2010/lxmusic-` 最新 Release 的 zip，以及 `liuyunss/LX-source` 默认分支根目录的脚本。
 - **探测**：在常驻子进程池的 `node:vm` 沙箱里运行脚本，只提供 `globalThis.lx` 的能力桩，收集脚本声明的平台、能力、请求 URL 与 key 参数。
 - **测活**：每条直链只读前 2 KB，识别 MP3 / FLAC / M4A / OGG / WAV 容器，排除加密容器并估算时长，默认低于 120 秒判为片段。
@@ -27,6 +28,15 @@ https://github.com/yjwffgsfm/lx-source-builder
 ## 使用
 
 在输入框输入 `/` → 选择「生成音源」→ 发送「生成音源」；也可以直接调用模型工具 `lx_source_build`。
+
+想跳过模型直接跑，用斜杠指令：
+
+```text
+/lx-source                # 产物落在当前会话工作目录
+/lx-source D:\music\out   # 指定输出目录
+```
+
+`/lx-source` 在交互界面（Web / CLI）的命令列表里出现，执行过程和结果直接显示在会话里，不产生模型消息；取消执行会同时终止流水线子进程。它只接受一个可选的输出目录参数，其余参数（`only`、`limit`、`fresh` 等）仍通过模型工具 `lx_source_build` 传入。headless 等没有命令界面的环境里只注册工具，不影响使用。
 
 | 参数 | 默认 | 作用 |
 | --- | --- | --- |
@@ -73,7 +83,7 @@ https://github.com/yjwffgsfm/lx-source-builder
 
 ## 开发与测试
 
-`lib/index.js` 是 Host 工具入口，`lib/build.js` 是流水线，`lib/probe.js` 是沙箱与探针池，`lib/io.js` 是网络、采集与 zip；`assets/template.js` 是内置模板，`scripts/` 放离线自检。
+`lib/index.js` 是 Host 入口（注册工具与斜杠指令），`lib/command.js` 是 `/lx-source` 指令，`lib/runner.js` 是工具和指令共用的子进程执行壳，`lib/build.js` 是流水线，`lib/probe.js` 是沙箱与探针池，`lib/io.js` 是网络、采集与 zip；`assets/template.js` 是内置模板，`scripts/` 放离线自检。
 
 ```sh
 npm run check   # 逐文件语法检查

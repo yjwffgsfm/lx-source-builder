@@ -16,8 +16,10 @@ import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 import { backendsFromProbes, build, buildReportMarkdown, buildSourceFile, flacSeconds, foldRequest, m4aSeconds, mp3Seconds, todayString } from '../lib/build.js'
+import { COMMAND_DESCRIPTION, COMMAND_INPUT_HINT, COMMAND_NAME, createBuildCommand, registerBuildCommand } from '../lib/command.js'
 import { httpRequest, readZip, setRequestConcurrency } from '../lib/io.js'
 import { createPool, probeScript } from '../lib/probe.js'
+import { formatSummary, runBuildChild, sessionCwd } from '../lib/runner.js'
 
 let passed = 0
 const check = async (label, fn) => {
@@ -98,6 +100,84 @@ on(EVENT_NAMES.request, (p) => new Promise((resolve, reject) => {
   }, ${delay})
 }))
 `
+
+/* ── 斜杠指令 ─────────────────────────────────────────────────────────── */
+
+const noopLogger = { info: () => {}, warn: () => {} }
+const invocationOf = (rawInput, extra = {}) => ({
+  rawInput,
+  attachments: [],
+  signal: new AbortController().signal,
+  agent: { session: { header: { cwd: 'C:\\会话目录' } } },
+  ...extra,
+})
+
+await check('/lx-source 登记为斜杠指令并带输入提示', () => {
+  const seen = []
+  const disposer = registerBuildCommand({ commands: { register: (definition) => { seen.push(definition); return () => {} } } }, noopLogger)
+  assert.equal(typeof disposer, 'function')
+  assert.equal(seen.length, 1)
+  assert.equal(seen[0].name, COMMAND_NAME)
+  assert.equal(seen[0].name, 'lx-source')
+  assert.equal(seen[0].description, COMMAND_DESCRIPTION)
+  assert.deepEqual(seen[0].input, { hint: COMMAND_INPUT_HINT })
+  assert.equal(typeof seen[0].handler, 'function')
+})
+
+await check('/lx-source 默认用会话目录，也接受一个输出目录', async () => {
+  const calls = []
+  const handler = createBuildCommand(noopLogger, async (options, _logger, signal) => {
+    calls.push({ options, signal })
+    return { ok: true, message: '生成好了', platforms: ['wy'], outFile: 'O', reportFile: 'R' }
+  })
+  const first = await handler(invocationOf(''))
+  assert.equal(first.kind, 'success')
+  assert.equal(calls[0].options.outDir, 'C:\\会话目录')
+  assert.equal(first.text, '生成好了\n平台：wy\n音源：O\n报告：R')
+  const second = await handler(invocationOf('  D:\\别的目录  '))
+  assert.equal(second.kind, 'success')
+  assert.equal(calls[1].options.outDir, 'D:\\别的目录')
+  assert.ok(calls[1].signal instanceof AbortSignal)
+})
+
+await check('/lx-source 失败、取消、带附件时返回错误文本', async () => {
+  const failing = createBuildCommand(noopLogger, async () => ({ ok: false, message: '没有后端通过测活', reportFile: 'R' }))
+  const failed = await failing(invocationOf(''))
+  assert.equal(failed.kind, 'error')
+  assert.equal(failed.text, '没有后端通过测活\n报告：R')
+
+  const throwing = createBuildCommand(noopLogger, async () => { throw new Error('断网了') })
+  const thrown = await throwing(invocationOf(''))
+  assert.equal(thrown.kind, 'error')
+  assert.match(thrown.text, /断网了/)
+
+  const controller = new AbortController()
+  controller.abort()
+  let called = false
+  const cancelledHandler = createBuildCommand(noopLogger, async () => { called = true; return { ok: true } })
+  const cancelled = await cancelledHandler(invocationOf('', { signal: controller.signal }))
+  assert.equal(cancelled.kind, 'error')
+  assert.equal(called, false)
+  assert.match(cancelled.text, /已取消/)
+
+  const attached = await createBuildCommand(noopLogger, async () => ({ ok: true }))(
+    invocationOf('', { attachments: [{ type: 'text' }] }),
+  )
+  assert.equal(attached.kind, 'error')
+  assert.match(attached.text, /用法/)
+})
+
+await check('已取消的 signal 不会启动流水线子进程', async () => {
+  const controller = new AbortController()
+  controller.abort()
+  await assert.rejects(() => runBuildChild({ outDir: tmpdir() }, noopLogger, controller.signal), /已取消/)
+})
+
+await check('formatSummary 与 sessionCwd 的兜底', () => {
+  assert.equal(formatSummary({ ok: false, message: '', reportFile: '' }), '生成失败')
+  assert.equal(formatSummary({ ok: true, message: 'm', platforms: [], outFile: 'o', reportFile: 'r' }), 'm\n平台：-\n音源：o\n报告：r')
+  assert.equal(sessionCwd({ agent: { session: { header: { cwd: '' } } } }), process.cwd())
+})
 
 /* ── 渲染 ─────────────────────────────────────────────────────────────── */
 
