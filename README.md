@@ -6,7 +6,7 @@
 
 ## 功能
 
-- **两种入口**：模型工具 `lx_source_build`，以及不经过模型的斜杠指令 `/lx-source [输出目录]`，两者跑同一条流水线。
+- **技能入口**：插件自带 `build-lx-source` 技能，输入 `/` 选择它或直接说「生成音源」，模型按技能步骤调用 `lx_source_build` 跑完整条流水线。
 - **采集**：取 `guoyue2010/lxmusic-` 最新 Release 的 zip，以及 `liuyunss/LX-source` 默认分支根目录的脚本。GitHub 这几个固定域名被本机加速工具（如 Steam++ / Watt Toolkit）写进 hosts 指向回环地址时，采集会走本机代理；其它任意域名仍禁止访问内网和回环地址。
 - **探测**：在常驻子进程池的 `node:vm` 沙箱里运行脚本，只提供 `globalThis.lx` 的能力桩，收集脚本声明的平台、能力、请求 URL 与 key 参数。
 - **测活**：每条直链只读前 2 KB，识别 MP3 / FLAC / M4A / OGG / WAV 容器，排除加密容器并估算时长，默认低于 120 秒判为片段。
@@ -23,21 +23,13 @@
 https://github.com/yjwffgsfm/lx-source-builder
 ```
 
-安装后新开会话生效。插件自带 `build-lx-source` 技能，在任意工作目录输入 `/` 都能搜到「生成音源」，不依赖工作区的 `.dsh/skills`。
+安装后新开会话生效。插件自带 `build-lx-source` 技能，会登记到宿主的技能注册表；在任意工作目录输入 `/`，列表的技能分组里就能看到它（说明以「生成音源」开头），不依赖工作区的 `.dsh/skills`。
 
 ## 使用
 
-在输入框输入 `/` → 选择「生成音源」→ 发送「生成音源」；也可以直接调用模型工具 `lx_source_build`。
+在输入框输入 `/` → 在技能分组里选择 `build-lx-source`（说明以「生成音源」开头）→ 发送；也可以输入 `/build-lx-source` 或直接调用模型工具 `lx_source_build`。斜杠菜单按技能名筛选，输入 `/b` 可以快速定位。
 
-想跳过模型直接跑，用斜杠指令：
-
-```text
-/lx-source                # 产物落在当前会话工作目录
-/lx-source 生成音源       # 相对路径，相对当前会话工作目录；这里是 <会话目录>\生成音源
-/lx-source D:\music\out   # 指定输出目录
-```
-
-`/lx-source` 在交互界面（Web / CLI）的命令列表里出现，执行过程和结果直接显示在会话里，不产生模型消息；取消执行会同时终止流水线子进程。它只接受一个可选的输出目录参数，其余参数（`only`、`limit`、`fresh` 等）仍通过模型工具 `lx_source_build` 传入。headless 等没有命令界面的环境里只注册工具，不影响使用。
+模型工具 `lx_source_build` 只在生成音源时运行，不需要在会话里提前加载什么；生成参数通过对话让模型传入。
 
 | 参数 | 默认 | 作用 |
 | --- | --- | --- |
@@ -84,7 +76,7 @@ https://github.com/yjwffgsfm/lx-source-builder
 
 ## 开发与测试
 
-`lib/index.js` 是 Host 入口（注册工具与斜杠指令），`lib/command.js` 是 `/lx-source` 指令，`lib/runner.js` 是工具和指令共用的子进程执行壳，`lib/build.js` 是流水线，`lib/probe.js` 是沙箱与探针池，`lib/io.js` 是网络、采集与 zip；`assets/template.js` 是内置模板，`scripts/` 放离线自检。
+`lib/index.js` 是 Host 入口（注册工具与技能），`lib/skill.js` 解析并登记内置技能，`lib/runner.js` 是子进程执行壳，`lib/build.js` 是流水线，`lib/probe.js` 是沙箱与探针池，`lib/io.js` 是网络、采集与 zip；`assets/template.js` 是内置模板，`scripts/` 放离线自检。
 
 ```sh
 npm run check   # 逐文件语法检查

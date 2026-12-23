@@ -1,6 +1,6 @@
 {
   "name": "@yjwffgsfm/lx-source-builder",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "采集 LX Music 音源仓库的最新发布，在沙箱里跑出后端接口，测活并合成一份合并音源。",
   "license": "MIT",
   "repository": {
