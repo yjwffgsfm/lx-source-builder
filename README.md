@@ -7,7 +7,7 @@
 ## 功能
 
 - **两种入口**：模型工具 `lx_source_build`，以及不经过模型的斜杠指令 `/lx-source [输出目录]`，两者跑同一条流水线。
-- **采集**：取 `guoyue2010/lxmusic-` 最新 Release 的 zip，以及 `liuyunss/LX-source` 默认分支根目录的脚本。
+- **采集**：取 `guoyue2010/lxmusic-` 最新 Release 的 zip，以及 `liuyunss/LX-source` 默认分支根目录的脚本。GitHub 这几个固定域名被本机加速工具（如 Steam++ / Watt Toolkit）写进 hosts 指向回环地址时，采集会走本机代理；其它任意域名仍禁止访问内网和回环地址。
 - **探测**：在常驻子进程池的 `node:vm` 沙箱里运行脚本，只提供 `globalThis.lx` 的能力桩，收集脚本声明的平台、能力、请求 URL 与 key 参数。
 - **测活**：每条直链只读前 2 KB，识别 MP3 / FLAC / M4A / OGG / WAV 容器，排除加密容器并估算时长，默认低于 120 秒判为片段。
 - **合成**：保留模板引擎骨架，只替换 `SERVERS`、`KEYS`、`BACKENDS`、`DEFAULT_TIERS` 四张表；同一接口只留一条后端，梯队按实测通过率排。
@@ -33,6 +33,7 @@ https://github.com/yjwffgsfm/lx-source-builder
 
 ```text
 /lx-source                # 产物落在当前会话工作目录
+/lx-source 生成音源       # 相对路径，相对当前会话工作目录；这里是 <会话目录>\生成音源
 /lx-source D:\music\out   # 指定输出目录
 ```
 

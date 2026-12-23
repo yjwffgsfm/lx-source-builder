@@ -16,8 +16,8 @@ import vm from 'node:vm'
 import { fileURLToPath } from 'node:url'
 
 import { backendsFromProbes, build, buildReportMarkdown, buildSourceFile, flacSeconds, foldRequest, m4aSeconds, mp3Seconds, todayString } from '../lib/build.js'
-import { COMMAND_DESCRIPTION, COMMAND_INPUT_HINT, COMMAND_NAME, createBuildCommand, registerBuildCommand } from '../lib/command.js'
-import { httpRequest, readZip, setRequestConcurrency } from '../lib/io.js'
+import { COMMAND_DESCRIPTION, COMMAND_INPUT_HINT, COMMAND_NAME, createBuildCommand, registerBuildCommand, resolveOutDir } from '../lib/command.js'
+import { httpRequest, isGithubLocalAccelerator, readZip, setRequestConcurrency } from '../lib/io.js'
 import { createPool, probeScript } from '../lib/probe.js'
 import { formatSummary, runBuildChild, sessionCwd } from '../lib/runner.js'
 
@@ -138,6 +138,24 @@ await check('/lx-source 默认用会话目录，也接受一个输出目录', as
   assert.equal(second.kind, 'success')
   assert.equal(calls[1].options.outDir, 'D:\\别的目录')
   assert.ok(calls[1].signal instanceof AbortSignal)
+  const third = await handler(invocationOf(' 生成音源 '))
+  assert.equal(third.kind, 'success')
+  assert.equal(calls[2].options.outDir, path.resolve('C:\\会话目录', '生成音源'))
+})
+
+await check('相对输出目录按会话目录解析，绝对路径保持不变', () => {
+  assert.equal(resolveOutDir('', 'C:\\会话目录'), 'C:\\会话目录')
+  assert.equal(resolveOutDir('  生成音源  ', 'C:\\会话目录'), path.resolve('C:\\会话目录', '生成音源'))
+  assert.equal(resolveOutDir('D:\\别的目录', 'C:\\会话目录'), 'D:\\别的目录')
+})
+
+await check('仅 GitHub 固定域名指向回环地址时允许走本机加速器', () => {
+  assert.equal(isGithubLocalAccelerator('api.github.com', ['127.0.0.1']), true)
+  assert.equal(isGithubLocalAccelerator('raw.githubusercontent.com', ['127.0.0.1']), true)
+  assert.equal(isGithubLocalAccelerator('api.github.com', ['140.82.112.5']), false)
+  assert.equal(isGithubLocalAccelerator('evil.example.com', ['127.0.0.1']), false)
+  assert.equal(isGithubLocalAccelerator('api.github.com', ['127.0.0.1', '10.0.0.5']), false)
+  assert.equal(isGithubLocalAccelerator('api.github.com', []), false)
 })
 
 await check('/lx-source 失败、取消、带附件时返回错误文本', async () => {
